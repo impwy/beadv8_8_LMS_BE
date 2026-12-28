@@ -260,10 +260,6 @@ spec:
         mountPath: /etc/grafana/provisioning/alerting
         configMap: grafana-alerting-hapbang
         readOnly: true
-    # contact point가 읽는 Slack Incoming Webhook URL(SLACK_WEBHOOK_URL). prod는 SealedSecret, local은 가짜 값이다.
-    # Secret이 없으면 pod가 뜨지 않으므로 HelmChart보다 먼저 적용한다.
-    envFromSecrets:
-      - name: grafana-alerting
     persistence:
       enabled: true
       size: 1Gi

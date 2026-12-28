@@ -16,14 +16,14 @@ patches:
   patch: |
     - op: replace
       path: /spec/listeners/0/hostname
-      value: hapbang.duckdns.org
+      value: yong6817.duckdns.org
     - op: replace
       path: /spec/listeners/1/hostname
-      value: hapbang.duckdns.org
+      value: yong6817.duckdns.org
 - target:
     kind: Certificate
     name: hapbang-tls
   patch: |
     - op: replace
       path: /spec/dnsNames/0
-      value: hapbang.duckdns.org
+      value: yong6817.duckdns.org

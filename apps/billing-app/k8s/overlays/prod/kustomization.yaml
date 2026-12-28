@@ -22,4 +22,9 @@ patches:
     patch: |-
       - op: replace
         path: /spec/jwt/providers/0/issuer
-        value: https://hapbang.duckdns.org
+        value: https://yong6817.duckdns.org
+# Labtop: 노트북에서 빌드해 k3d에 넣은 이미지(k3d image import). 새로 빌드하면 태그를 올린다.
+images:
+  - name: billing-app
+    newName: hapbang/billing-app
+    newTag: labtop-1

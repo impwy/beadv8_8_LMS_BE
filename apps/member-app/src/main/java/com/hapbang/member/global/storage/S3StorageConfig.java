@@ -22,8 +22,9 @@ import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 /**
  * S3 클라이언트 설정.
  * <ul>
- *     <li>서버: 액세스 키 없이 EC2 인스턴스 역할로 접근한다(SDK 기본 자격 증명 체인).</li>
- *     <li>로컬: endpoint가 있으면 S3Mock으로 보낸다. S3Mock은 서명을 검사하지 않아 가짜 키를 쓰고, path-style 주소만 지원한다.</li>
+ *     <li>AWS: endpoint가 없으면 액세스 키 없이 EC2 인스턴스 역할로 접근한다(SDK 기본 자격 증명 체인).</li>
+ *     <li>S3 호환 서버: endpoint가 있으면 그 주소로 path-style 요청을 보낸다. access key가 있으면 그 키로 서명하고(Garage),
+ *         없으면 가짜 키를 쓴다(로컬 S3Mock은 서명을 검사하지 않는다).</li>
  *     <li>버킷 설정이 없으면(apps yaml을 읽지 않는 모듈 테스트 등) 만들지 않는다. 서버는 {@code ${S3_BUCKET}}이 없으면 시작에 실패한다.</li>
  * </ul>
  */
@@ -34,7 +35,10 @@ class S3StorageConfig {
 
     @Bean
     AwsCredentialsProvider s3CredentialsProvider(S3StorageProperties properties) {
-        if (properties.usesEmulator()) {
+        if (properties.hasStaticKey()) {
+            return StaticCredentialsProvider.create(AwsBasicCredentials.create(properties.accessKey(), properties.secretKey()));
+        }
+        if (properties.usesEndpoint()) {
             return StaticCredentialsProvider.create(AwsBasicCredentials.create("emulator", "emulator"));
         }
         return DefaultCredentialsProvider.builder().build();
@@ -49,7 +53,7 @@ class S3StorageConfig {
                 .httpClientBuilder(UrlConnectionHttpClient.builder())
                 // 체크섬은 S3가 요구할 때만 계산한다(SDK 기본값은 매 요청 계산)
                 .requestChecksumCalculation(RequestChecksumCalculation.WHEN_REQUIRED);
-        if (properties.usesEmulator()) {
+        if (properties.usesEndpoint()) {
             builder.endpointOverride(URI.create(properties.endpoint())).forcePathStyle(true);
         }
         return builder.build();
@@ -60,7 +64,7 @@ class S3StorageConfig {
         S3Presigner.Builder builder = S3Presigner.builder()
                 .region(Region.of(properties.region()))
                 .credentialsProvider(s3CredentialsProvider);
-        if (properties.usesEmulator()) {
+        if (properties.usesEndpoint()) {
             builder.endpointOverride(URI.create(properties.endpoint()))
                     .serviceConfiguration(S3Configuration.builder().pathStyleAccessEnabled(true).build());
         }

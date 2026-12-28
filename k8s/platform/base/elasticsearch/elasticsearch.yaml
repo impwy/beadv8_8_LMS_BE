@@ -32,16 +32,16 @@ spec:
                 - bin/elasticsearch-plugin list | grep -qx analysis-nori || bin/elasticsearch-plugin install --batch analysis-nori
           containers:
             - name: elasticsearch
-              # ECK 기본 2Gi를 예산 1.5Gi로 낮춘다. heap은 limit의 50% 이하로 둔다(ES JVM settings 문서).
+              # Labtop 이관: 1.5Gi에서 1Gi로 낮춘다. heap은 limit의 50% 이하로 둔다(ES JVM settings 문서).
               env:
                 - name: ES_JAVA_OPTS
-                  value: -Xms768m -Xmx768m
+                  value: -Xms512m -Xmx512m
               resources:
                 requests:
                   cpu: 200m
-                  memory: 1536Mi
+                  memory: 1Gi
                 limits:
-                  memory: 1536Mi
+                  memory: 1Gi
       volumeClaimTemplates:
         - metadata:
             name: elasticsearch-data

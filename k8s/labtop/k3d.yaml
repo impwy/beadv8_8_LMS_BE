@@ -1,0 +1,40 @@
+# Labtop(Arch 노트북) 운영 cluster. EC2 두 node(large·medium)를 k3d server·agent로 흉내 낸다(k8s/local/k3d.yaml과 같은 label).
+# 80·443은 노트북의 Caddy가 쓰므로 Envoy는 127.0.0.1의 18480·18443으로만 연다. Caddy가 yong6817.duckdns.org를 여기로 넘긴다.
+# API는 127.0.0.1:16444(syong cluster가 16443을 쓴다).
+apiVersion: k3d.io/v1alpha5
+kind: Simple
+metadata:
+  name: hapbang
+servers: 1
+agents: 1
+image: rancher/k3s:v1.36.5-k3s1
+kubeAPI:
+  host: 127.0.0.1
+  hostIP: 127.0.0.1
+  hostPort: "16444"
+ports:
+  - port: 127.0.0.1:18480:80
+    nodeFilters:
+      - loadbalancer
+  - port: 127.0.0.1:18443:443
+    nodeFilters:
+      - loadbalancer
+options:
+  k3s:
+    extraArgs:
+      - arg: --disable=traefik
+        nodeFilters:
+          - server:*
+    nodeLabels:
+      - label: svccontroller.k3s.cattle.io/enablelb=true
+        nodeFilters:
+          - server:*
+      - label: hapbang.io/pool=core-data
+        nodeFilters:
+          - server:*
+      - label: hapbang.io/pool=app-observe
+        nodeFilters:
+          - agent:*
+  runtime:
+    serversMemory: 7600m
+    agentsMemory: 3700m

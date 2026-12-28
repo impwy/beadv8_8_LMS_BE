@@ -22,10 +22,17 @@ patches:
     patch: |-
       - op: replace
         path: /spec/jwt/providers/0/issuer
-        value: https://hapbang.duckdns.org
+        value: https://yong6817.duckdns.org
 # member-app이 발급하는 토큰의 iss(#500). 앱 6개 prod overlay의 SecurityPolicy issuer와 같은 값이다.
 configMapGenerator:
   - name: member-app-config
     behavior: merge
     literals:
-      - HAPBANG_JWT_ISSUER=https://hapbang.duckdns.org
+      - HAPBANG_JWT_ISSUER=https://yong6817.duckdns.org
+      # Labtop Garage. Caddy가 /hapbang-files/를 Garage로 넘긴다(presigned URL도 이 주소로 나간다)
+      - S3_ENDPOINT=https://yong6817.duckdns.org
+# Labtop: 노트북에서 빌드해 k3d에 넣은 이미지(k3d image import). 새로 빌드하면 태그를 올린다.
+images:
+  - name: member-app
+    newName: hapbang/member-app
+    newTag: labtop-2

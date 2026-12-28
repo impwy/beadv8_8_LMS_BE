@@ -149,9 +149,11 @@ spec:
       - x-forwarded-host
       - x-forwarded-proto
       - forwarded
+  # Labtop: 노트북 Caddy(127.0.0.1에서만 Envoy에 닿는다)가 X-Forwarded-For를 실제 client IP로 새로 쓴다.
+  # 그 한 단계만 믿는다. 0이면 모든 요청이 k3d loadbalancer IP로 보여 IP별 한도가 한데 묶인다.
   clientIPDetection:
     xForwardedFor:
-      numTrustedHops: 0
+      numTrustedHops: 1
   timeout:
     http:
       requestReceivedTimeout: 0s

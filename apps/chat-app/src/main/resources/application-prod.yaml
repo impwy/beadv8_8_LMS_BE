@@ -7,7 +7,7 @@ spring:
 hapbang:
   chat:
     websocket:
-      allowed-origins: https://hapbang.duckdns.org
+      allowed-origins: https://yong6817.duckdns.org
 server:
   forward-headers-strategy: native
 logging:
