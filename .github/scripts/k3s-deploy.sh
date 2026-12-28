@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# large(k3s server)에서 root로 실행되는 배포 스크립트(#374). deploy.yml이 ssm-run.sh로 SSM Run Command에 실어 보낸다.
+# 운영 클러스터에 앱을 배포하는 스크립트(#374). 개인 운영(labtop)에서는 deploy.yml이 노트북의 self-hosted runner에서
+# KUBECTL="kubectl --context k3d-hapbang", SOURCE_REPO=<checkout 경로>, REQUIRE_PULL_SECRET=false로 바로 실행한다.
+# 이미지는 실행 전에 .github/scripts/k3d-import.sh가 node에 넣어 둔다(태그가 고정이라 IfNotPresent로 받지 않는다).
 # 공개 레포라 Actions 로그도 공개다. node 이름·IP가 나오는 출력(-o wide, describe)은 쓰지 않는다.
 #
 # 사용법:
@@ -13,8 +15,11 @@ set -euo pipefail
 
 # SSM은 HOME 없이 실행한다. kubectl이 캐시 디렉터리를 만들 수 있게 둔다.
 export HOME=${HOME:-/root}
-REPO=prgrms-be-adv-devcourse/beadv8_8_LMS_BE
-IMAGE_PREFIX=ghcr.io/prgrms-be-adv-devcourse/beadv8_8_lms_be
+REPO=${REPO:-impwy/beadv8_8_LMS_BE}
+IMAGE_PREFIX=${IMAGE_PREFIX:-ghcr.io/impwy/beadv8_8_lms_be}
+# 비우면 GitHub에서 커밋을 받는다. 경로를 주면 그 저장소에서 git archive로 꺼낸다(이미 checkout한 runner)
+SOURCE_REPO=${SOURCE_REPO:-}
+REQUIRE_PULL_SECRET=${REQUIRE_PULL_SECRET:-true}
 NS=hapbang-prod
 KUBECTL=${KUBECTL:-k3s kubectl}
 ROLLOUT_TIMEOUT=${ROLLOUT_TIMEOUT:-10m}
@@ -83,9 +88,13 @@ apply_app() {
   # GitHub가 504를 낸 적이 있어(2026-11-09, #792) 5xx·timeout과 전송 중 끊김을 다시 받는다(--retry-all-errors, curl 7.71 이상,
   # Ubuntu 24.04는 8.5). stdout으로 tar에 바로 넘기면 다시 받을 때 tar 입력이 섞이므로, 파일로 받아 처음부터 다시 쓴 뒤 푼다.
   # SSM 실행 제한(25분) 안에서 rollout·undo 시간을 남기도록 시도마다 60초, 3분이 지나면 새 재시도를 시작하지 않는다(최악 약 4분).
-  curl -sSfL --connect-timeout 10 --max-time 60 --retry 5 --retry-delay 5 --retry-all-errors --retry-max-time 180 -o "$dir/source.tar.gz" "https://codeload.github.com/$REPO/tar.gz/$sha"
-  tar xzf "$dir/source.tar.gz" -C "$dir" --strip-components=1
-  rm "$dir/source.tar.gz"
+  if [ -n "$SOURCE_REPO" ]; then
+    git -C "$SOURCE_REPO" archive "$sha" | tar x -C "$dir"
+  else
+    curl -sSfL --connect-timeout 10 --max-time 60 --retry 5 --retry-delay 5 --retry-all-errors --retry-max-time 180 -o "$dir/source.tar.gz" "https://codeload.github.com/$REPO/tar.gz/$sha"
+    tar xzf "$dir/source.tar.gz" -C "$dir" --strip-components=1
+    rm "$dir/source.tar.gz"
+  fi
 
   # prod overlay를 감싸 이미지만 바꾼다. 레포의 overlay 파일은 고치지 않는다.
   mkdir "$dir/deploy"
@@ -100,7 +109,7 @@ images:
     newTag: sha-$tag
 EOF
 
-  check_pull_secret
+  if [ "$REQUIRE_PULL_SECRET" = true ]; then check_pull_secret; fi
   kc apply -k "$dir/deploy"
 
   # 앱 기동(Flyway migration 포함)을 기다린다. replica가 0인 앱은 바로 끝난다.
